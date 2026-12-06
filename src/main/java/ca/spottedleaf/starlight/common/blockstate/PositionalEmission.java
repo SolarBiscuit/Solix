@@ -42,6 +42,34 @@ public final class PositionalEmission {
         return POSITION_AWARE.get(blockClass).booleanValue();
     }
 
+    // Solix start (0.3.12) - emission that needs the real level
+    // Copycats+ (3.x) gives its copycat blocks a getLightEmission that reads the copycat's material from a static map
+    // keyed by the level object (CopycatMaterialStore, a WeakHashMap that unwraps render worlds and chunks to their level,
+    // filled by the server thread). Asked with Solix's light view it finds no entry and returns the block's own emission,
+    // so a copycat with glowstone as its material did not light anything on the server (and the server's light packets
+    // darkened it on clients). The lookup only reads that map, it never loads a chunk or waits for the server thread,
+    // so these classes are given the real level for their emission. Create's own copycats read their block entity, which
+    // the light view provides, and keep the view.
+    private static final String COPYCATS_PLUS_PACKAGE = "com.copycatsplus.copycats.";
+
+    private static final ClassValue<Boolean> EMISSION_NEEDS_REAL_LEVEL = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(final Class<?> clazz) {
+            try {
+                final Class<?> declarer = findDeclarer(clazz, "getLightEmission");
+                return Boolean.valueOf(declarer.getName().startsWith(COPYCATS_PLUS_PACKAGE));
+            } catch (final Throwable thr) {
+                return Boolean.FALSE;
+            }
+        }
+    };
+
+    /** Solix (0.3.12): whether this block's positional emission only works with the real level, see above. */
+    public static boolean emissionNeedsRealLevel(final BlockState state) {
+        return EMISSION_NEEDS_REAL_LEVEL.get(state.getBlock().getClass()).booleanValue();
+    }
+    // Solix end (0.3.12)
+
     private static boolean compute(final Class<?> clazz) {
         try {
             final Class<?> declarer = findDeclarer(clazz, "getLightEmission");

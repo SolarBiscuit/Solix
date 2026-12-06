@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ChunkAccess.class)
 public abstract class ChunkAccessMixin implements ExtendedChunk {
@@ -114,4 +115,21 @@ public abstract class ChunkAccessMixin implements ExtendedChunk {
             )
     )
     private void skipInit(final ChunkSkyLightSources instance, final ChunkAccess chunkAccess) {}
+
+    /**
+     * Solix (0.3.12) - the getter is public and mods call it directly (Copycats+ after every copycat material change,
+     * see {@link NoOpSkyLightSources}). The constructor hook above sets the shared stand-in, but a chunk a mod builds
+     * without running the ChunkAccess constructor (or one whose field another mod clears) would still return null:
+     * hand out the stand-in instead of letting the caller crash.
+     */
+    @Inject(
+            method = "getSkyLightSources",
+            at = @At("RETURN"),
+            cancellable = true
+    )
+    private void solix$neverNullSkyLightSources(final CallbackInfoReturnable<ChunkSkyLightSources> cir) {
+        if (cir.getReturnValue() == null) {
+            cir.setReturnValue(NoOpSkyLightSources.forHeight((LevelHeightAccessor)(Object)this));
+        }
+    }
 }

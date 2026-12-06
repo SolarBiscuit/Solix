@@ -1,6 +1,7 @@
 package ca.spottedleaf.starlight.common.light;
 
 import ca.spottedleaf.starlight.common.blockstate.ExtendedAbstractBlockState;
+import ca.spottedleaf.starlight.common.blockstate.PositionalEmission;
 import ca.spottedleaf.starlight.common.config.SolixConfig;
 import ca.spottedleaf.starlight.common.util.CoordinateUtils;
 import ca.spottedleaf.starlight.common.util.IntegerUtil;
@@ -166,7 +167,8 @@ public abstract class StarLightEngine {
     protected final int callEmission(final BlockState state, final BlockPos pos) {
         final BlockGetter access = this.blockAccess;
         if (access != this.world) {
-            if (LightViewFallback.useRealLevel(state)) {
+            // Solix (0.3.12) - Copycats+ reads copycat materials from a store keyed by the level, see PositionalEmission
+            if (LightViewFallback.useRealLevel(state) || PositionalEmission.emissionNeedsRealLevel(state)) {
                 return state.getLightEmission(this.world, pos);
             }
             try {
