@@ -1,5 +1,6 @@
 package ca.spottedleaf.starlight.mixin.common.chunk;
 
+import ca.spottedleaf.starlight.common.chunk.EmitterRecheckChunk;
 import ca.spottedleaf.starlight.common.chunk.ExtendedChunk;
 import ca.spottedleaf.starlight.common.chunk.NoOpSkyLightSources;
 import ca.spottedleaf.starlight.common.light.SWMRNibbleArray;
@@ -23,10 +24,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ChunkAccess.class)
-public abstract class ChunkAccessMixin implements ExtendedChunk {
+public abstract class ChunkAccessMixin implements ExtendedChunk, EmitterRecheckChunk {
 
     @Shadow
     protected ChunkSkyLightSources skyLightSources;
+
+    // Solix (0.3.13) - see EmitterRecheckChunk
+    @Unique
+    private volatile boolean solix$needsEmitterRecheck;
+
+    @Override
+    public boolean solix$needsEmitterRecheck() {
+        return this.solix$needsEmitterRecheck;
+    }
+
+    @Override
+    public void solix$setNeedsEmitterRecheck(final boolean value) {
+        this.solix$needsEmitterRecheck = value;
+    }
 
 
     @Unique

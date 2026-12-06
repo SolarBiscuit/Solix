@@ -1,6 +1,8 @@
 package ca.spottedleaf.starlight;
 
 import ca.spottedleaf.starlight.common.blockstate.PositionalEmission;
+import ca.spottedleaf.starlight.common.config.SolixConfig;
+import ca.spottedleaf.starlight.common.light.BlockEntityEmitterRecheck;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,6 +35,9 @@ public final class Solix {
         ModLoadingContext.get().registerExtensionPoint(IExtensionPoint.DisplayTest.class, () -> {
             return new IExtensionPoint.DisplayTest(() -> NetworkConstants.IGNORESERVERONLY, (a, b) -> true);
         });
+        if (SolixConfig.RECHECK_BLOCK_ENTITY_EMITTERS) {
+            MinecraftForge.EVENT_BUS.addListener(BlockEntityEmitterRecheck::onChunkLoad);
+        }
         if (Boolean.getBoolean("solix.debug.sectionTypes")) {
             MinecraftForge.EVENT_BUS.addListener((final ServerStartedEvent event) -> logSectionTypes(event.getServer().overworld()));
         }

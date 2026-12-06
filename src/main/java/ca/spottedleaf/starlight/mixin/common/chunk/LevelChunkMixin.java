@@ -1,5 +1,6 @@
 package ca.spottedleaf.starlight.mixin.common.chunk;
 
+import ca.spottedleaf.starlight.common.chunk.EmitterRecheckChunk;
 import ca.spottedleaf.starlight.common.chunk.ExtendedChunk;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
@@ -28,6 +29,10 @@ public abstract class LevelChunkMixin implements ExtendedChunk {
         this.setSkyNibbles(((ExtendedChunk)protoChunk).getSkyNibbles());
         this.setSkyEmptinessMap(((ExtendedChunk)protoChunk).getSkyEmptinessMap());
         this.setBlockEmptinessMap(((ExtendedChunk)protoChunk).getBlockEmptinessMap());
+        // Solix (0.3.13) - carry the "re-check block entity emitters" mark over to the full chunk
+        if (((EmitterRecheckChunk)protoChunk).solix$needsEmitterRecheck()) {
+            ((EmitterRecheckChunk)(Object)this).solix$setNeedsEmitterRecheck(true);
+        }
     }
 
     /**

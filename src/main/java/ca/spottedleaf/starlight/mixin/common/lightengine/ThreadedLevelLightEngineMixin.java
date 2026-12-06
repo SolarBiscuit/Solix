@@ -1,5 +1,6 @@
 package ca.spottedleaf.starlight.mixin.common.lightengine;
 
+import ca.spottedleaf.starlight.common.chunk.EmitterRecheckChunk;
 import ca.spottedleaf.starlight.common.config.SolixConfig;
 import ca.spottedleaf.starlight.common.light.StarLightEngine;
 import ca.spottedleaf.starlight.common.light.StarLightInterface;
@@ -19,6 +20,8 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.DataLayer;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import org.jetbrains.annotations.Nullable;
@@ -229,6 +232,18 @@ public abstract class ThreadedLevelLightEngineMixin extends LevelLightEngine imp
                     chunk.setLightCorrect(false);
                     this.getLightEngine().lightChunk(chunk, emptySections);
                     chunk.setLightCorrect(true);
+                    // Solix (0.3.13) - block entities are still NBT at this stage; re-check their emitters at FULL.
+                    // A chunk saved as full is loaded as an ImposterProtoChunk around a LevelChunk whose block
+                    // entities are registered at FULL: mark the LevelChunk (ChunkEvent.Load fires for it). A new chunk
+                    // is a ProtoChunk; LevelChunkMixin copies the mark. A full chunk relit by a mod (AE2 spatial IO)
+                    // already has its block entities and is not marked.
+                    if (SolixConfig.RECHECK_BLOCK_ENTITY_EMITTERS) {
+                        if (chunk instanceof ImposterProtoChunk imposter) {
+                            ((EmitterRecheckChunk)imposter.getWrapped()).solix$setNeedsEmitterRecheck(true);
+                        } else if (chunk instanceof ProtoChunk) {
+                            ((EmitterRecheckChunk)chunk).solix$setNeedsEmitterRecheck(true);
+                        }
+                    }
                 } else {
                     this.getLightEngine().forceLoadInChunk(chunk, emptySections);
                     // can't really force the chunk to be edged checked, as we need neighbouring chunks - but we don't have

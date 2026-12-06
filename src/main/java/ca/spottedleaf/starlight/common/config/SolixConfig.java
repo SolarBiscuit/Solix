@@ -39,6 +39,18 @@ public final class SolixConfig {
     /** Give mods' light code a view that never loads chunks or waits for the server thread (server only). */
     public static final boolean SAFE_LIGHT_VIEW;
 
+    /** Re-check block-entity-dependent light emitters once a freshly lit chunk is FULL (server only). */
+    public static final boolean RECHECK_BLOCK_ENTITY_EMITTERS;
+
+    private static final String RECHECK_BLOCK = String.join("\n", List.of(
+            "# Re-check the light of blocks whose glow depends on their block entity (e.g. Create copycats made of a",
+            "# glowing block) once a newly lit chunk has finished loading. When a chunk is first lit its block entities",
+            "# do not exist yet, so such blocks would stay dark until they are changed. Server only; costs a few light",
+            "# checks per newly lit chunk. false = vanilla/Solix 0.3.12 behaviour.",
+            "recheck_block_entity_emitters = true",
+            ""
+    ));
+
     private static final String SAFE_VIEW_BLOCK = String.join("\n", List.of(
             "# Give other mods' position-aware light code (block light emission / opacity callbacks) a light-only view of the",
             "# world instead of the real server level. Fixes world-load hangs with mods that look up block entities or",
@@ -75,7 +87,8 @@ public final class SolixConfig {
             "throttle_ms = 10",
             "",
             PROPAGATION_BLOCK,
-            SAFE_VIEW_BLOCK
+            SAFE_VIEW_BLOCK,
+            RECHECK_BLOCK
     ));
 
     static {
@@ -100,7 +113,8 @@ public final class SolixConfig {
         } catch (final IOException | RuntimeException ex) {
             LOGGER.warn("Solix: could not read or create config " + path + ", using defaults", ex);
         }
-        if (readExisting && (!values.containsKey("propagation") || !values.containsKey("safe_light_view"))) {
+        if (readExisting && (!values.containsKey("propagation") || !values.containsKey("safe_light_view")
+                || !values.containsKey("recheck_block_entity_emitters"))) {
             // config from an older Solix: add the new keys with their documentation, in the file's own line endings
             // Solix (0.3.4) - separate from reading: a failure here (read-only file) does not affect the parsed values
             try {
@@ -112,6 +126,9 @@ public final class SolixConfig {
                 if (!values.containsKey("safe_light_view")) {
                     added.append(separator).append(SAFE_VIEW_BLOCK.replace("\n", separator));
                 }
+                if (!values.containsKey("recheck_block_entity_emitters")) {
+                    added.append(separator).append(RECHECK_BLOCK.replace("\n", separator));
+                }
                 Files.writeString(path, added.toString(), StandardCharsets.UTF_8, StandardOpenOption.APPEND);
             } catch (final IOException | RuntimeException ex) {
                 LOGGER.warn("Solix: could not add new settings to " + path + " (the other settings were read)", ex);
@@ -120,6 +137,7 @@ public final class SolixConfig {
 
         PARALLEL = parseBoolean(values.get("parallel"), true);
         SAFE_LIGHT_VIEW = parseBoolean(values.get("safe_light_view"), true);
+        RECHECK_BLOCK_ENTITY_EMITTERS = parseBoolean(values.get("recheck_block_entity_emitters"), true);
         int parallelism = parseInt(values.get("parallelism"), 0);
         final int cpuThreads = Runtime.getRuntime().availableProcessors();
         if (parallelism < 1) {
@@ -141,7 +159,8 @@ public final class SolixConfig {
         PROPAGATION = propagation;
         ORDERED = !propagation.equals("classic");
         TARGETED = propagation.equals("targeted");
-        LOGGER.info("Solix: light propagation = {}, safe light view = {}", PROPAGATION, SAFE_LIGHT_VIEW);
+        LOGGER.info("Solix: light propagation = {}, safe light view = {}, recheck block entity emitters = {}",
+                PROPAGATION, SAFE_LIGHT_VIEW, RECHECK_BLOCK_ENTITY_EMITTERS);
     }
 
     public static void init() {}
