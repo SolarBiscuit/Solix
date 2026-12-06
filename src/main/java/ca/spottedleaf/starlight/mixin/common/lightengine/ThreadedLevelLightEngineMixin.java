@@ -58,7 +58,14 @@ public abstract class ThreadedLevelLightEngineMixin extends LevelLightEngine imp
     @Unique
     private void queueTaskForSection(final int chunkX, final int chunkY, final int chunkZ,
                                      final Supplier<StarLightInterface.LightQueue.ChunkTasks> runnable) {
-        final ServerLevel world = (ServerLevel)this.getLightEngine().getWorld();
+        // Solix (0.3.12) - a threaded light engine whose chunk getter has no server level (null for mods' stand-alone
+        // engines, see LevelLightEngineMixin#construct) used to fail the cast or the ticket code below: queue the work
+        // without a ticket, as for chunks that are not FULL yet
+        if (!(this.getLightEngine().getWorld() instanceof ServerLevel world)) {
+            runnable.get();
+            this.tryScheduleUpdate();
+            return;
+        }
 
         final ChunkAccess center = this.getLightEngine().getAnyChunkNow(chunkX, chunkZ);
         if (center == null || !center.getStatus().isOrAfter(ChunkStatus.LIGHT)) {

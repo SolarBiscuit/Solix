@@ -134,7 +134,8 @@ public final class StarLightInterface {
                     return null;
                 }
 
-                return ((ExtendedChunk)chunk).getSkyNibbles()[sectionY - StarLightInterface.this.minLightSection].toVanillaNibble();
+                final SWMRNibbleArray nibble = nibbleAt(((ExtendedChunk)chunk).getSkyNibbles(), sectionY - StarLightInterface.this.minLightSection); // Solix (0.3.12)
+                return nibble == null ? null : nibble.toVanillaNibble();
             }
 
             @Override
@@ -182,7 +183,8 @@ public final class StarLightInterface {
                     return null;
                 }
 
-                return ((ExtendedChunk)chunk).getBlockNibbles()[pos.getY() - StarLightInterface.this.minLightSection].toVanillaNibble();
+                final SWMRNibbleArray nibble = nibbleAt(((ExtendedChunk)chunk).getBlockNibbles(), pos.getY() - StarLightInterface.this.minLightSection); // Solix (0.3.12)
+                return nibble == null ? null : nibble.toVanillaNibble();
             }
 
             @Override
@@ -234,7 +236,10 @@ public final class StarLightInterface {
         }
 
         final SWMRNibbleArray[] nibbles = ((ExtendedChunk)chunk).getSkyNibbles();
-        final SWMRNibbleArray immediate = nibbles[sectionY - minLightSection];
+        final SWMRNibbleArray immediate = nibbleAt(nibbles, sectionY - minLightSection); // Solix (0.3.12)
+        if (immediate == null) {
+            return 15; // no light data for this chunk: same as an unlit chunk
+        }
 
         if (!immediate.isNullNibbleVisible()) {
             return immediate.getVisible(x, y, z);
@@ -265,8 +270,8 @@ public final class StarLightInterface {
         // this nibble is going to depend solely on the skylight data above it
         // find first non-null data above (there does exist one, as we just found it above)
         for (int currY = sectionY + 1; currY <= maxLightSection; ++currY) {
-            final SWMRNibbleArray nibble = nibbles[currY - minLightSection];
-            if (!nibble.isNullNibbleVisible()) {
+            final SWMRNibbleArray nibble = nibbleAt(nibbles, currY - minLightSection); // Solix (0.3.12)
+            if (nibble != null && !nibble.isNullNibbleVisible()) {
                 return nibble.getVisible(x, 0, z);
             }
         }
@@ -293,8 +298,8 @@ public final class StarLightInterface {
             return 0;
         }
 
-        final SWMRNibbleArray nibble = ((ExtendedChunk)chunk).getBlockNibbles()[cy - minLightSection];
-        return nibble.getVisible(blockPos.getX(), y, blockPos.getZ());
+        final SWMRNibbleArray nibble = nibbleAt(((ExtendedChunk)chunk).getBlockNibbles(), cy - minLightSection); // Solix (0.3.12)
+        return nibble == null ? 0 : nibble.getVisible(blockPos.getX(), y, blockPos.getZ());
     }
 
     public int getRawBrightness(final BlockPos pos, final int ambientDarkness) {
@@ -307,6 +312,16 @@ public final class StarLightInterface {
         }
         final int block = this.getBlockLightValue(pos, chunk);
         return Math.max(sky, block);
+    }
+
+    /**
+     * Solix (0.3.12): the nibble for a light section index, or null when the chunk has no light data for it. Chunks are
+     * given nibble arrays for the world's height when they are created, but a chunk a mod builds another way (no
+     * ChunkAccess constructor, or a different height than its level) used to make the light readers throw
+     * (NullPointerException / ArrayIndexOutOfBoundsException) from whatever code asked for light, rendering included.
+     */
+    static SWMRNibbleArray nibbleAt(final SWMRNibbleArray[] nibbles, final int index) {
+        return nibbles == null || index < 0 || index >= nibbles.length ? null : nibbles[index];
     }
 
     public LayerLightEventListener getSkyReader() {
@@ -348,7 +363,8 @@ public final class StarLightInterface {
             return false;
         }
         final SWMRNibbleArray[] nibbles = sky ? ((ExtendedChunk)chunk).getSkyNibbles() : ((ExtendedChunk)chunk).getBlockNibbles();
-        return nibbles != null && !nibbles[index].isNullNibbleVisible() && !nibbles[index].isHiddenVisible();
+        final SWMRNibbleArray nibble = nibbleAt(nibbles, index); // Solix (0.3.12)
+        return nibble != null && !nibble.isNullNibbleVisible() && !nibble.isHiddenVisible();
     }
     // Solix end
 

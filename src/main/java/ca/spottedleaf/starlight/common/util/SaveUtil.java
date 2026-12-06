@@ -52,6 +52,12 @@ public final class SaveUtil {
         SWMRNibbleArray[] skyNibbles = ((ExtendedChunk)chunk).getSkyNibbles();
 
         boolean lit = chunk.isLightCorrect() || !(world instanceof ServerLevel);
+        // Solix (0.3.12) - a chunk without light arrays of this world's height (built by a mod another way) is saved as
+        // unlit, so it is relit on load; before, it threw here and logged a warning on every save
+        final int lightSections = maxSection - minSection + 1;
+        if (blockNibbles == null || skyNibbles == null || blockNibbles.length != lightSections || skyNibbles.length != lightSections) {
+            lit = false;
+        }
         // diff start - store our tag for whether light data is init'd
         if (lit) {
             tag.putBoolean("isLightOn", false);

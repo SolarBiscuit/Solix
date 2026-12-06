@@ -243,6 +243,14 @@ public abstract class LevelLightEngineMixin implements LightEventListener, StarL
         if (((Object)this).getClass() != LevelLightEngine.class) {
             throw new IllegalStateException("This hook is for the CLIENT ONLY");
         }
+        // Solix start (0.3.12) - a client light engine without a level (a mod's stand-alone engine, see construct) has no
+        // light sections to store into, and a section outside the level's light range has no slot: ignore both instead
+        // of throwing from the packet handler
+        final net.minecraft.world.level.Level world = this.lightEngine.getWorld();
+        if (world == null || pos.getY() < WorldUtil.getMinLightSection(world) || pos.getY() > WorldUtil.getMaxLightSection(world)) {
+            return;
+        }
+        // Solix end (0.3.12)
         // data storage changed with new light impl
         final ChunkAccess chunk = this.getLightEngine().getAnyChunkNow(pos.getX(), pos.getZ());
         switch (lightType) {
@@ -292,6 +300,9 @@ public abstract class LevelLightEngineMixin implements LightEventListener, StarL
     public void clientChunkLoad(final ChunkPos pos, final LevelChunk chunk) {
         if (((Object)this).getClass() != LevelLightEngine.class) {
             throw new IllegalStateException("This hook is for the CLIENT ONLY");
+        }
+        if (this.lightEngine.getWorld() == null || chunk == null) {
+            return; // Solix (0.3.12) - no level to size the light arrays for, or no chunk to attach them to
         }
         final long key = CoordinateUtils.getChunkKey(pos);
         SWMRNibbleArray[] blockNibbles = this.blockLightMap.get(key);
