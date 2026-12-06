@@ -20,7 +20,7 @@ The roadmap lists shipped versions, planned ones, research items and rejected id
 
 - **ScalableLux #36 (wrong sky light in sealed rooms with parallel workers).** Build a sealed-room reproducer for the test harness. Light compared against a fresh relight within one tick showed no differences on generated terrain (parallel and serial), so the trigger needs a specific build. Until then `parallelism = 1` stays the documented workaround.
 - **Lights that read their block entity.** Re-check emitters whose light depends on their block entity once their chunk is FULL. At the LIGHT stage the block entity does not exist yet. Vanilla has the same gap, so this is optional parity-plus.
-- **Create copycats** (upstream report, not a Solix change). Create 6.0.8 does not ask the server to recheck light after a copycat material change. The reproducer is in `logs/0.3.12-copycats.md`.
+- **Create copycats** (upstream report, not a Solix change). Create 6.0.8 does not ask the server to recheck light after a copycat material change. The report, ready to file with Create, is [upstream/create-copycat-server-light.md](upstream/create-copycat-server-light.md).
 
 ## 0.4.0 (allowed to change Starlight API signatures)
 

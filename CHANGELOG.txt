@@ -11,7 +11,7 @@ Follow-up to the Copycats+ fix in 0.3.11, plus guards against missing light data
 - Copycats+ 3.0.10 checked against 0.3.11: no more crash, and its light check after a material change reaches Solix.
   The 0.3.11 stand-in is now also handed out for chunks a mod built without the usual constructor, which still got null.
 - Not Solix: Create's own copycats (copycat step/panel) do not ask the server to recheck light when their material
-  changes (Create 6.0.8 only does that on the client), with any light engine. Their light catches up on the next
+  changes (Create 6.0.8 only does that on the client), whichever light engine is used. Their light catches up on the next
   block update nearby or when the chunk is relit.
 - Light reads (rendering, mob spawning, light packets, Voxy's section check) no longer throw for a chunk without light
   data or with light data for a different world height; such a chunk reads as unlit. Such chunks are also saved as
