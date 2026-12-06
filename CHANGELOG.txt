@@ -1,6 +1,25 @@
 Solix changelog
 ===============
 
+0.3.12 (2026-12-06)
+Follow-up to the Copycats+ fix in 0.3.11, plus guards against missing light data from other mods' chunks and levels.
+- Copycats+: copycats with a glowing material (glowstone, sea lantern, ...) now light their surroundings on servers
+  and in single player. Copycats+ looks the material up in a table keyed by the level, which Solix's light view (0.3.6)
+  is not, so the server lit them as their plain block (no light) and its light updates darkened them on clients. Their
+  light code is now given the real level; it only reads that table, so this cannot cause the world-load hang the light
+  view prevents. Tested with Copycats+ 3.0.10 and Create 6.0.8 on a dedicated server (copycat block, slab and stairs).
+- Copycats+ 3.0.10 checked against 0.3.11: no more crash, and its light check after a material change reaches Solix.
+  The 0.3.11 stand-in is now also handed out for chunks a mod built without the usual constructor, which still got null.
+- Not Solix: Create's own copycats (copycat step/panel) do not ask the server to recheck light when their material
+  changes (Create 6.0.8 only does that on the client), with any light engine. Their light catches up on the next
+  block update nearby or when the chunk is relit.
+- Light reads (rendering, mob spawning, light packets, Voxy's section check) no longer throw for a chunk without light
+  data or with light data for a different world height; such a chunk reads as unlit. Such chunks are also saved as
+  unlit (relit on load) instead of logging a warning on every save.
+- Light engines of mods' stand-alone or virtual levels: the client hooks no longer throw when the engine has no level
+  or a light packet names a section outside the level, and a server light engine without a server level queues its
+  work instead of failing a cast.
+
 0.3.11 (2026-12-05)
 Fix: crash with Create: Copycats+ when a copycat's material changes (wrenching a filled copycat, putting a block in,
 toggling connected textures, or another player doing so nearby).
