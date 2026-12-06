@@ -15,11 +15,17 @@ The roadmap lists shipped versions, planned ones, research items and rejected id
 | 0.3.10 | 2026-11-23 | **From the outside optimisation proposal:**<ul><li>a failed light update is rolled back;</li><li>face-occlusion results are cached (−76 % light CPU, −96 % allocation in a stair/slab area);</li><li>fully lit sky sections share one array (−42 % sky light memory).</li></ul>[Log](logs/0.3.10-verification.md) |
 | 0.3.11 | 2026-12-05 | **Hotfix:** Create: Copycats+ crash (`NullPointerException` from the chunk's sky light sources). |
 | 0.3.12 | 2026-12-06 | **Copycats+ follow-up:**<ul><li>copycats with glowing materials light on servers;</li><li>the sky light stand-in is never null.</li></ul>**Null-safety guards:** light readers, client hooks, saving, and stand-alone light engines. [Log](logs/0.3.12-copycats.md) |
+| 0.3.13 | 2026-12-06 | **Block-entity emitters:** blocks whose light comes from their block entity (Create copycats of a glowing block) are re-checked once a newly lit chunk is FULL (`recheck_block_entity_emitters`).<ul><li>ScalableLux #36 sealed-room reproducer: not reproduced on serial or 4/8 workers;</li><li>checked against RatPack 2.9 (502 jars).</li></ul>[Log](logs/0.3.13-block-entity-emitters.md) |
 
 ## Next 0.3.x (fixes, no API change)
 
-- **ScalableLux #36 (wrong sky light in sealed rooms with parallel workers).** Build a sealed-room reproducer for the test harness. Light compared against a fresh relight within one tick showed no differences on generated terrain (parallel and serial), so the trigger needs a specific build. Until then `parallelism = 1` stays the documented workaround.
-- **Lights that read their block entity.** Re-check emitters whose light depends on their block entity once their chunk is FULL. At the LIGHT stage the block entity does not exist yet. Vanilla has the same gap, so this is optional parity-plus.
+- **ScalableLux #36 (wrong sky light in sealed rooms with parallel workers).** The 0.3.13 reproducer (36 rooms straddling chunk corners, holes toggled in the same tick across chunks 2–12 apart, serial and 4/8 workers) matched a fresh relight exactly. Next attempts:
+  - rooms against existing terrain;
+  - edits while chunks are still being generated;
+  - 16 workers.
+
+  Until a world that shows it is reported, `parallelism = 1` stays the documented workaround.
+- **Fabric backport of 0.3.11–0.3.13.** The Fabric edition is at 0.3.10 locally (not pushed) and 0.3.7 on GitHub. The block-entity re-check needs a Fabric chunk-load hook (`ServerChunkEvents.CHUNK_LOAD`) in place of Forge's `ChunkEvent.Load`.
 - **Create copycats** (upstream report, not a Solix change). Create 6.0.8 does not ask the server to recheck light after a copycat material change. The report, ready to file with Create, is [upstream/create-copycat-server-light.md](upstream/create-copycat-server-light.md).
 
 ## 0.4.0 (allowed to change Starlight API signatures)

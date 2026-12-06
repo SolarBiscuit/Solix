@@ -1,6 +1,27 @@
 Solix changelog
 ===============
 
+0.3.13 (2026-12-06)
+Blocks whose light comes from their block entity now light up after their chunk is first lit or relit.
+- A chunk's light is first computed before its block entities exist (they are still saved data at that point). Blocks
+  that read their block entity to decide how bright they are, such as Create's copycats made of a glowing block, then
+  stayed dark until something next to them changed. Vanilla has the same gap. Once such a chunk has finished loading,
+  Solix now rechecks the light of its block entities whose blocks have position-dependent light. This applies to
+  newly generated chunks and chunks relit on load, on servers and in single player. Chunks loaded with saved light are
+  not touched.
+- Tested with Create 6.0.8 on a dedicated server. A copycat step made of glowstone whose chunk is relit on load now
+  reads 15 (14 next to it); 0.3.12 left it at 0. Nothing else in the world changes, and light after relights and
+  block edits is identical to 0.3.10, with serial and parallel lighting.
+- New setting `recheck_block_entity_emitters` in config/solix.toml (default true; false restores the 0.3.12
+  behaviour). It is added to existing config files on first start.
+- ScalableLux issue #36 (wrong sky light in sealed rooms with parallel lighting): a new stress test toggles holes in
+  36 sealed rooms straddling chunk corners, all in the same tick. Its light matched a full relight exactly with serial
+  lighting and with 4 and 8 workers, so the issue is still not reproduced. `parallelism = 1` remains the workaround if
+  you see it.
+- Checked against a 502-jar Forge pack (RatPack 2.9), including jars bundled inside other jars: no other light engine,
+  and no mod hooks the light engine in a way Solix breaks. The pack's dedicated server ran world generation, block
+  edits and a restart with no Solix errors.
+
 0.3.12 (2026-12-06)
 Follow-up to the Copycats+ fix in 0.3.11, plus guards against missing light data from other mods' chunks and levels.
 - Copycats+: copycats with a glowing material (glowstone, sea lantern, ...) now light their surroundings on servers
