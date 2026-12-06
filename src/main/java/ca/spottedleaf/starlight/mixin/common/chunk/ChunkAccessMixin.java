@@ -1,6 +1,7 @@
 package ca.spottedleaf.starlight.mixin.common.chunk;
 
 import ca.spottedleaf.starlight.common.chunk.ExtendedChunk;
+import ca.spottedleaf.starlight.common.chunk.NoOpSkyLightSources;
 import ca.spottedleaf.starlight.common.light.SWMRNibbleArray;
 import ca.spottedleaf.starlight.common.light.StarLightEngine;
 import net.minecraft.core.Registry;
@@ -81,6 +82,8 @@ public abstract class ChunkAccessMixin implements ExtendedChunk {
 
     /**
      * @reason Remove unused skylight sources, and initialise nibble arrays.
+     * Solix (0.3.11) - the sources are replaced by a shared no-op instance instead of null: the getter is public and
+     * mods call it directly (Copycats+ crashed with a NullPointerException), see {@link NoOpSkyLightSources}.
      * @author Spottedleaf
      */
     @Inject(
@@ -92,7 +95,7 @@ public abstract class ChunkAccessMixin implements ExtendedChunk {
     private void nullSources(ChunkPos chunkPos, UpgradeData upgradeData, LevelHeightAccessor levelHeightAccessor,
                              Registry registry, long l, LevelChunkSection[] levelChunkSections, BlendingData blendingData,
                              CallbackInfo ci) {
-        this.skyLightSources = null;
+        this.skyLightSources = NoOpSkyLightSources.forHeight(levelHeightAccessor);
         if (!((Object)this instanceof ImposterProtoChunk)) {
             this.setBlockNibbles(StarLightEngine.getFilledEmptyLight(levelHeightAccessor));
             this.setSkyNibbles(StarLightEngine.getFilledEmptyLight(levelHeightAccessor));

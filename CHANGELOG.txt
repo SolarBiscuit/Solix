@@ -1,6 +1,14 @@
 Solix changelog
 ===============
 
+0.3.11 (2026-12-05)
+Fix: crash with Create: Copycats+ when a copycat's material changes (wrenching a filled copycat, putting a block in,
+toggling connected textures, or another player doing so nearby).
+- Starlight set each chunk's vanilla sky light sources to null because it finds sky light sources itself. Copycats+
+  updates them directly after a material change and crashed with a NullPointerException, on the client and the
+  server. Chunks now get a shared stand-in that does nothing, so mods calling it no longer crash. Light values do not
+  change and no memory is used per chunk.
+
 0.3.10 (2026-11-23)
 From an assessment of an outside optimisation proposal: one fix, two memory/CPU improvements; light values unchanged.
 - A light update that throws (a mod's light callback, for example) no longer leaves its half-done work behind. Its
